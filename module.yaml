@@ -1,0 +1,37 @@
+name: "Notes"
+description: "Заметки из чатов и поиск: слушает telegram.update/discord.update, сохраняет заметки по префиксу в SQLite, теги, поиск, удаление, сводка через retro-slave-module, HTTP-API."
+entry: app.py
+web: true
+web_path: notes
+recommends: [collibri-tg, collibri-ds, collibri-notify]
+
+env:
+  NOTES_WEB_PORT:
+    default: "8100"
+    description: "локальный порт автономного запуска (без PANEL_MODULE_PORT)"
+  NOTES_DATA_DIR:
+    default: ""
+    description: "каталог для notes.db, state.json и settings.json; пусто — data/ внутри модуля"
+  NOTES_DB_PATH:
+    default: ""
+    description: "полный путь к файлу SQLite; пусто — notes.db внутри NOTES_DATA_DIR"
+  NOTES_POLL:
+    default: "1"
+    description: "период опроса шины telegram.update/discord.update, секунды (0.2–60)"
+  AI_API_KEY:
+    required: false
+    secret: true
+    value: "${AI_API_KEY}"
+    description: "ключ Token Harbor для сводок через retro-slave-module; пусто — сводка отвечает «модель не настроена»"
+  AI_MODEL:
+    default: ""
+    description: "модель для сводки; пусто — gpt-4o-mini"
+  AI_RETRO_MODULE:
+    default: "retro-slave-module"
+    description: "ключ модуля-ретранслятора в панели"
+
+checks:
+  - name: compile
+    run: python -m py_compile app.py store.py web.py ci_check.py link.py fake_panel.py
+  - name: offline
+    run: python ci_check.py
