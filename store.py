@@ -330,6 +330,11 @@ class Notes:
         escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         return f"%{escaped}%"
 
+    @staticmethod
+    def _escape_like(value: str) -> str:
+        """Экранирует % и _ в значении тега для LIKE (без f-строки с \\)."""
+        return value.replace("%", "\\%").replace("_", "\\_")
+
     # ---------- заметки ----------
 
     def add(self, text: str, tags=None, author_id: str | None = None,
@@ -429,7 +434,9 @@ class Notes:
         params: list = []
         if tag:
             where.append("(',' || nc_lower(tags) || ',') LIKE ? ESCAPE '\\'")
-            params.append(f"%,{tag.replace('%', '\\%').replace('_', '\\_')},%")
+            # Замену держим вне f-строки: в Python 3.11 обратный слэш
+            # внутри {…} в f-string — синтаксическая ошибка.
+            params.append(f"%,{self._escape_like(tag)},%")
         if q:
             parts = ["nc_lower(text) LIKE ? ESCAPE '\\'"]
             params.append(self._like(q.lower()))
@@ -437,7 +444,7 @@ class Notes:
             if " " not in q:
                 tag_q = q.lstrip("#").lower()
                 parts.append("(',' || nc_lower(tags) || ',') LIKE ? ESCAPE '\\'")
-                params.append(f"%,{tag_q.replace('%', '\\%').replace('_', '\\_')},%")
+                params.append(f"%,{self._escape_like(tag_q)},%")
             where.append("(" + " OR ".join(parts) + ")")
         return self._query(" AND ".join(where), tuple(params), limit)
 
